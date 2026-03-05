@@ -1,0 +1,23 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --sand: #E8D5B0;
+  --clay: #C4935A;
+  --sky: #4A90D9;
+  --sky-deep: #1A3A5C;
+  --sun: #F5A623;
+  --dust: #8B6F47;
+  --text: #1A1208;
+  --white: #FDF8F0;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--sky-deep);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
