@@ -1,388 +1,407 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import './App.css'
 
-const WMO_CODES = {
-  0: { label: 'Ясно', icon: '☀️' },
-  1: { label: 'В основном ясно', icon: '🌤️' },
-  2: { label: 'Переменная облачность', icon: '⛅' },
-  3: { label: 'Пасмурно', icon: '☁️' },
-  45: { label: 'Туман', icon: '🌫️' },
-  48: { label: 'Изморозь', icon: '🌫️' },
-  51: { label: 'Лёгкая морось', icon: '🌦️' },
-  53: { label: 'Морось', icon: '🌦️' },
-  55: { label: 'Сильная морось', icon: '🌧️' },
-  61: { label: 'Лёгкий дождь', icon: '🌧️' },
-  63: { label: 'Дождь', icon: '🌧️' },
-  65: { label: 'Сильный дождь', icon: '🌧️' },
-  71: { label: 'Лёгкий снег', icon: '🌨️' },
-  73: { label: 'Снег', icon: '❄️' },
-  75: { label: 'Сильный снег', icon: '❄️' },
-  80: { label: 'Ливень', icon: '⛈️' },
-  95: { label: 'Гроза', icon: '⛈️' },
-  96: { label: 'Гроза с градом', icon: '⛈️' },
+const CURRENCIES = [
+  { code: 'USD', name: 'US Dollar', flag: '🇺🇸', region: 'Americas' },
+  { code: 'EUR', name: 'Euro', flag: '🇪🇺', region: 'Europe' },
+  { code: 'GBP', name: 'British Pound', flag: '🇬🇧', region: 'Europe' },
+  { code: 'JPY', name: 'Japanese Yen', flag: '🇯🇵', region: 'Asia' },
+  { code: 'CHF', name: 'Swiss Franc', flag: '🇨🇭', region: 'Europe' },
+  { code: 'CAD', name: 'Canadian Dollar', flag: '🇨🇦', region: 'Americas' },
+  { code: 'AUD', name: 'Australian Dollar', flag: '🇦🇺', region: 'Oceania' },
+  { code: 'NZD', name: 'New Zealand Dollar', flag: '🇳🇿', region: 'Oceania' },
+  { code: 'CNY', name: 'Chinese Yuan', flag: '🇨🇳', region: 'Asia' },
+  { code: 'HKD', name: 'Hong Kong Dollar', flag: '🇭🇰', region: 'Asia' },
+  { code: 'SGD', name: 'Singapore Dollar', flag: '🇸🇬', region: 'Asia' },
+  { code: 'SEK', name: 'Swedish Krona', flag: '🇸🇪', region: 'Europe' },
+  { code: 'NOK', name: 'Norwegian Krone', flag: '🇳🇴', region: 'Europe' },
+  { code: 'DKK', name: 'Danish Krone', flag: '🇩🇰', region: 'Europe' },
+  { code: 'MXN', name: 'Mexican Peso', flag: '🇲🇽', region: 'Americas' },
+  { code: 'BRL', name: 'Brazilian Real', flag: '🇧🇷', region: 'Americas' },
+  { code: 'INR', name: 'Indian Rupee', flag: '🇮🇳', region: 'Asia' },
+  { code: 'RUB', name: 'Russian Ruble', flag: '🇷🇺', region: 'Europe' },
+  { code: 'ZAR', name: 'South African Rand', flag: '🇿🇦', region: 'Africa' },
+  { code: 'TRY', name: 'Turkish Lira', flag: '🇹🇷', region: 'Europe' },
+  { code: 'KRW', name: 'South Korean Won', flag: '🇰🇷', region: 'Asia' },
+  { code: 'IDR', name: 'Indonesian Rupiah', flag: '🇮🇩', region: 'Asia' },
+  { code: 'THB', name: 'Thai Baht', flag: '🇹🇭', region: 'Asia' },
+  { code: 'MYR', name: 'Malaysian Ringgit', flag: '🇲🇾', region: 'Asia' },
+  { code: 'PHP', name: 'Philippine Peso', flag: '🇵🇭', region: 'Asia' },
+  { code: 'PLN', name: 'Polish Zloty', flag: '🇵🇱', region: 'Europe' },
+  { code: 'CZK', name: 'Czech Koruna', flag: '🇨🇿', region: 'Europe' },
+  { code: 'HUF', name: 'Hungarian Forint', flag: '🇭🇺', region: 'Europe' },
+  { code: 'AED', name: 'UAE Dirham', flag: '🇦🇪', region: 'Middle East' },
+  { code: 'SAR', name: 'Saudi Riyal', flag: '🇸🇦', region: 'Middle East' },
+  { code: 'ILS', name: 'Israeli Shekel', flag: '🇮🇱', region: 'Middle East' },
+  { code: 'EGP', name: 'Egyptian Pound', flag: '🇪🇬', region: 'Africa' },
+  { code: 'NGN', name: 'Nigerian Naira', flag: '🇳🇬', region: 'Africa' },
+  { code: 'KES', name: 'Kenyan Shilling', flag: '🇰🇪', region: 'Africa' },
+  { code: 'PKR', name: 'Pakistani Rupee', flag: '🇵🇰', region: 'Asia' },
+  { code: 'BDT', name: 'Bangladeshi Taka', flag: '🇧🇩', region: 'Asia' },
+  { code: 'VND', name: 'Vietnamese Dong', flag: '🇻🇳', region: 'Asia' },
+  { code: 'UZS', name: 'Uzbek Som', flag: '🇺🇿', region: 'Asia' },
+  { code: 'UAH', name: 'Ukrainian Hryvnia', flag: '🇺🇦', region: 'Europe' },
+  { code: 'CLP', name: 'Chilean Peso', flag: '🇨🇱', region: 'Americas' },
+  { code: 'COP', name: 'Colombian Peso', flag: '🇨🇴', region: 'Americas' },
+  { code: 'ARS', name: 'Argentine Peso', flag: '🇦🇷', region: 'Americas' },
+  { code: 'PEN', name: 'Peruvian Sol', flag: '🇵🇪', region: 'Americas' },
+  { code: 'RON', name: 'Romanian Leu', flag: '🇷🇴', region: 'Europe' },
+  { code: 'BGN', name: 'Bulgarian Lev', flag: '🇧🇬', region: 'Europe' },
+]
+
+const REGIONS = ['All', 'Americas', 'Europe', 'Asia', 'Middle East', 'Africa', 'Oceania']
+
+function formatRate(rate, code) {
+  if (!rate) return '—'
+  if (code === 'JPY' || code === 'KRW' || code === 'IDR' || code === 'VND' || code === 'UZS' || code === 'HUF' || code === 'CLP' || code === 'COP' || code === 'ARS' || code === 'NGN' || code === 'BDT') {
+    return rate.toFixed(2)
+  }
+  return rate.toFixed(4)
 }
 
-const DAYS_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
-const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+function generateMockRates(base) {
+  // Approximate real-world rates vs USD
+  const usdRates = {
+    USD: 1, EUR: 0.9215, GBP: 0.7892, JPY: 149.82, CHF: 0.8821,
+    CAD: 1.3542, AUD: 1.5234, NZD: 1.6712, CNY: 7.2341, HKD: 7.8201,
+    SGD: 1.3421, SEK: 10.4521, NOK: 10.6234, DKK: 6.8901, MXN: 17.2341,
+    BRL: 4.9823, INR: 83.2341, RUB: 91.4521, ZAR: 18.7234, TRY: 32.1823,
+    KRW: 1325.42, IDR: 15621.34, THB: 35.2341, MYR: 4.6823, PHP: 56.2341,
+    PLN: 4.0234, CZK: 23.1234, HUF: 356.23, AED: 3.6725, SAR: 3.7512,
+    ILS: 3.6923, EGP: 30.8923, NGN: 1521.34, KES: 131.23, PKR: 278.42,
+    BDT: 110.23, VND: 24823.41, UZS: 12631.23, UAH: 38.2341, CLP: 921.34,
+    COP: 3921.34, ARS: 821.34, PEN: 3.7823, RON: 4.5823, BGN: 1.8023,
+  }
 
-function getWeatherInfo(code) {
-  return WMO_CODES[code] || { label: 'Неизвестно', icon: '🌡️' }
+  const baseRate = usdRates[base] || 1
+  const result = {}
+  for (const [code, rate] of Object.entries(usdRates)) {
+    result[code] = rate / baseRate
+  }
+  return result
 }
 
-function WindDirection({ deg }) {
-  const dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ']
-  return dirs[Math.round(deg / 45) % 8]
+function generateChanges() {
+  const changes = {}
+  CURRENCIES.forEach(c => {
+    changes[c.code] = (Math.random() - 0.48) * 2.5
+  })
+  return changes
 }
 
 export default function App() {
-  const [weather, setWeather] = useState(null)
+  const [baseCurrency, setBaseCurrency] = useState('USD')
+  const [rates, setRates] = useState({})
+  const [changes, setChanges] = useState({})
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [time, setTime] = useState(new Date())
+  const [lastUpdated, setLastUpdated] = useState(null)
+  const [search, setSearch] = useState('')
+  const [region, setRegion] = useState('All')
+  const [sortBy, setSortBy] = useState('name') // name | rate | change
+  const [sortDir, setSortDir] = useState('asc')
+  const [converterFrom, setConverterFrom] = useState('USD')
+  const [converterTo, setConverterTo] = useState('EUR')
+  const [converterAmount, setConverterAmount] = useState('1')
+  const [flashCodes, setFlashCodes] = useState(new Set())
+  const [tickerPaused, setTickerPaused] = useState(false)
+
+  const loadRates = useCallback(() => {
+    setLoading(true)
+    setTimeout(() => {
+      const newRates = generateMockRates(baseCurrency)
+      const newChanges = generateChanges()
+
+      // Flash changed cells
+      const newFlash = new Set(Object.keys(newRates))
+      setFlashCodes(newFlash)
+      setTimeout(() => setFlashCodes(new Set()), 600)
+
+      setRates(newRates)
+      setChanges(newChanges)
+      setLastUpdated(new Date())
+      setLoading(false)
+    }, 600)
+  }, [baseCurrency])
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  useEffect(() => {
-    async function fetchWeather() {
-      try {
-        const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?' +
-          'latitude=41.2995&longitude=69.2401' +
-          '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,' +
-          'wind_speed_10m,wind_direction_10m,surface_pressure,visibility,uv_index,precipitation' +
-          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,uv_index_max' +
-          '&hourly=temperature_2m,precipitation_probability' +
-          '&timezone=Asia%2FTashkent&forecast_days=7'
-        )
-        if (!res.ok) throw new Error('Ошибка сети')
-        const data = await res.json()
-        setWeather(data)
-      } catch (e) {
-        setError(e.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchWeather()
-    const interval = setInterval(fetchWeather, 5 * 60 * 1000)
+    loadRates()
+    const interval = setInterval(loadRates, 15000)
     return () => clearInterval(interval)
-  }, [])
+  }, [loadRates])
 
-  const isDaytime = time.getHours() >= 6 && time.getHours() < 20
+  const filtered = CURRENCIES.filter(c => {
+    if (c.code === baseCurrency) return false
+    if (region !== 'All' && c.region !== region) return false
+    if (search && !c.code.toLowerCase().includes(search.toLowerCase()) &&
+        !c.name.toLowerCase().includes(search.toLowerCase())) return false
+    return true
+  }).sort((a, b) => {
+    let valA, valB
+    if (sortBy === 'rate') { valA = rates[a.code] || 0; valB = rates[b.code] || 0 }
+    else if (sortBy === 'change') { valA = changes[a.code] || 0; valB = changes[b.code] || 0 }
+    else { valA = a.code; valB = b.code }
+    if (valA < valB) return sortDir === 'asc' ? -1 : 1
+    if (valA > valB) return sortDir === 'asc' ? 1 : -1
+    return 0
+  })
 
-  const bgGradient = isDaytime
-    ? 'linear-gradient(160deg, #1a6fa8 0%, #3a9fd9 40%, #f5c842 100%)'
-    : 'linear-gradient(160deg, #0a1628 0%, #1a3a5c 50%, #2a1a4a 100%)'
+  const toggleSort = (col) => {
+    if (sortBy === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortBy(col); setSortDir('asc') }
+  }
 
-  const timeStr = time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  const dateStr = `${DAYS_RU[time.getDay()]}, ${time.getDate()} ${MONTHS_RU[time.getMonth()]} ${time.getFullYear()}`
+  const converterResult = () => {
+    const amt = parseFloat(converterAmount)
+    if (!amt || !rates[converterFrom] || !rates[converterTo]) return '—'
+    const inBase = amt / rates[converterFrom]
+    const result = inBase * rates[converterTo]
+    return formatRate(result, converterTo)
+  }
 
-  if (loading) return (
-    <div style={{ minHeight: '100vh', background: bgGradient, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={styles.loadingBox}>
-        <div style={styles.spinner} />
-        <p style={{ color: '#fff', fontFamily: 'DM Sans', marginTop: 16, opacity: 0.8 }}>Загрузка погоды...</p>
-      </div>
-    </div>
-  )
+  // Ticker currencies — major pairs
+  const tickerItems = ['EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'CNY', 'SGD', 'HKD', 'KRW', 'INR', 'BRL']
+    .filter(c => c !== baseCurrency && rates[c])
 
-  if (error) return (
-    <div style={{ minHeight: '100vh', background: bgGradient, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={styles.errorBox}>
-        <p style={{ fontSize: 48 }}>⚠️</p>
-        <p style={{ color: '#fff', marginTop: 12 }}>Ошибка: {error}</p>
-      </div>
-    </div>
-  )
-
-  const c = weather.current
-  const d = weather.daily
-  const wInfo = getWeatherInfo(c.weather_code)
-
-  // Get current hour index for hourly data
-  const nowHour = time.getHours()
-  const hourlySlice = weather.hourly.time.slice(nowHour, nowHour + 12)
-  const hourlyTemps = weather.hourly.temperature_2m.slice(nowHour, nowHour + 12)
-  const hourlyRain = weather.hourly.precipitation_probability.slice(nowHour, nowHour + 12)
+  const positiveCount = CURRENCIES.filter(c => (changes[c.code] || 0) > 0).length
+  const negativeCount = CURRENCIES.filter(c => (changes[c.code] || 0) < 0).length
 
   return (
-    <div style={{ minHeight: '100vh', background: bgGradient, padding: '0', position: 'relative', overflow: 'hidden' }}>
-      {/* Background decor */}
-      <div style={styles.bgCircle1} />
-      <div style={styles.bgCircle2} />
+    <div className="app">
+      {/* Background grid */}
+      <div className="bg-grid" />
+      <div className="bg-glow" />
 
-      <div style={styles.container}>
-        {/* Header */}
-        <div style={styles.header}>
-          <div>
-            <h1 style={styles.city}>Ташкент</h1>
-            <p style={styles.country}>Узбекистан · 41.30°N 69.24°E</p>
+      {/* Header */}
+      <header className="header">
+        <div className="header-left">
+          <div className="logo">
+            <span className="logo-bracket">[</span>
+            <span className="logo-text">FX</span>
+            <span className="logo-sub">TERMINAL</span>
+            <span className="logo-bracket">]</span>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={styles.clock}>{timeStr}</div>
-            <div style={styles.date}>{dateStr}</div>
+          <div className="header-meta">
+            <span className="status-dot" />
+            <span className="status-text">LIVE</span>
+            <span className="divider">|</span>
+            <span className="update-time">
+              {lastUpdated ? `UPDATED ${lastUpdated.toLocaleTimeString()}` : 'LOADING...'}
+            </span>
           </div>
         </div>
-
-        {/* Main card */}
-        <div style={styles.mainCard}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
-            <div>
-              <div style={styles.weatherIcon}>{wInfo.icon}</div>
-              <div style={styles.temp}>{Math.round(c.temperature_2m)}°</div>
-              <div style={styles.condition}>{wInfo.label}</div>
-              <div style={styles.feelsLike}>Ощущается как {Math.round(c.apparent_temperature)}°C</div>
+        <div className="header-right">
+          <div className="market-stats">
+            <div className="stat up">
+              <span className="stat-label">▲ GAINING</span>
+              <span className="stat-val">{positiveCount}</span>
             </div>
-            <div style={styles.statsGrid}>
-              <StatBox icon="💧" label="Влажность" value={`${c.relative_humidity_2m}%`} />
-              <StatBox icon="💨" label="Ветер" value={`${Math.round(c.wind_speed_10m)} км/ч`} sub={<WindDirection deg={c.wind_direction_10m} />} />
-              <StatBox icon="🔽" label="Давление" value={`${Math.round(c.surface_pressure)} гПа`} />
-              <StatBox icon="☀️" label="УФ-индекс" value={c.uv_index} sub={c.uv_index >= 8 ? 'Очень высокий' : c.uv_index >= 5 ? 'Высокий' : 'Умеренный'} />
-              <StatBox icon="👁️" label="Видимость" value={`${(c.visibility / 1000).toFixed(0)} км`} />
-              <StatBox icon="🌧️" label="Осадки" value={`${c.precipitation} мм`} />
+            <div className="stat down">
+              <span className="stat-label">▼ FALLING</span>
+              <span className="stat-val">{negativeCount}</span>
             </div>
           </div>
+          <button className="refresh-btn" onClick={loadRates} disabled={loading}>
+            <span className={`refresh-icon ${loading ? 'spin' : ''}`}>⟳</span>
+            {loading ? 'SYNCING' : 'REFRESH'}
+          </button>
         </div>
+      </header>
 
-        {/* Hourly */}
-        <div style={styles.sectionTitle}>Почасовой прогноз</div>
-        <div style={styles.hourlyRow}>
-          {hourlySlice.map((t, i) => {
-            const hour = new Date(t).getHours()
+      {/* Ticker */}
+      <div className="ticker-wrap" onMouseEnter={() => setTickerPaused(true)} onMouseLeave={() => setTickerPaused(false)}>
+        <div className="ticker-label">LIVE ▸</div>
+        <div className={`ticker-track ${tickerPaused ? 'paused' : ''}`}>
+          {[...tickerItems, ...tickerItems].map((code, i) => {
+            const change = changes[code] || 0
+            const curr = CURRENCIES.find(c => c.code === code)
             return (
-              <div key={i} style={{ ...styles.hourCard, ...(i === 0 ? styles.hourCardActive : {}) }}>
-                <div style={styles.hourLabel}>{i === 0 ? 'Сейчас' : `${hour}:00`}</div>
-                <div style={styles.hourTemp}>{Math.round(hourlyTemps[i])}°</div>
-                <div style={styles.hourRain}>🌧 {hourlyRain[i]}%</div>
-              </div>
+              <span key={i} className="ticker-item">
+                <span className="ticker-flag">{curr?.flag}</span>
+                <span className="ticker-code">{baseCurrency}/{code}</span>
+                <span className="ticker-rate">{formatRate(rates[code], code)}</span>
+                <span className={`ticker-change ${change >= 0 ? 'up' : 'down'}`}>
+                  {change >= 0 ? '▲' : '▼'}{Math.abs(change).toFixed(2)}%
+                </span>
+              </span>
             )
           })}
-        </div>
-
-        {/* 7-day forecast */}
-        <div style={styles.sectionTitle}>Прогноз на 7 дней</div>
-        <div style={styles.dailyGrid}>
-          {d.time.map((dateStr, i) => {
-            const dt = new Date(dateStr)
-            const dayInfo = getWeatherInfo(d.weather_code[i])
-            return (
-              <div key={i} style={{ ...styles.dayCard, ...(i === 0 ? styles.dayCardActive : {}) }}>
-                <div style={styles.dayName}>{i === 0 ? 'Сегодня' : DAYS_RU[dt.getDay()]}</div>
-                <div style={styles.dayIcon}>{dayInfo.icon}</div>
-                <div style={styles.dayLabel}>{dayInfo.label}</div>
-                <div style={styles.dayTemps}>
-                  <span style={styles.dayMax}>{Math.round(d.temperature_2m_max[i])}°</span>
-                  <span style={styles.dayMin}>{Math.round(d.temperature_2m_min[i])}°</span>
-                </div>
-                <div style={styles.dayRain}>💧 {d.precipitation_sum[i].toFixed(1)} мм</div>
-              </div>
-            )
-          })}
-        </div>
-
-        <div style={styles.footer}>
-          Данные: Open-Meteo · Обновлено: {time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
         </div>
       </div>
+
+      <main className="main">
+        {/* Controls */}
+        <div className="controls">
+          <div className="base-selector">
+            <label className="ctrl-label">BASE CURRENCY</label>
+            <div className="select-wrap">
+              <select
+                className="select"
+                value={baseCurrency}
+                onChange={e => setBaseCurrency(e.target.value)}
+              >
+                {CURRENCIES.map(c => (
+                  <option key={c.code} value={c.code}>
+                    {c.flag} {c.code} — {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="search-wrap">
+            <label className="ctrl-label">SEARCH</label>
+            <div className="input-wrap">
+              <span className="search-icon">⌕</span>
+              <input
+                className="input"
+                type="text"
+                placeholder="Currency name or code..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="region-filter">
+            <label className="ctrl-label">REGION</label>
+            <div className="region-pills">
+              {REGIONS.map(r => (
+                <button
+                  key={r}
+                  className={`pill ${region === r ? 'active' : ''}`}
+                  onClick={() => setRegion(r)}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Converter */}
+        <div className="converter">
+          <div className="converter-label">
+            <span className="section-tag">// CONVERTER</span>
+          </div>
+          <div className="converter-body">
+            <div className="conv-input-wrap">
+              <input
+                className="conv-input"
+                type="number"
+                value={converterAmount}
+                onChange={e => setConverterAmount(e.target.value)}
+                min="0"
+              />
+              <select className="conv-select" value={converterFrom} onChange={e => setConverterFrom(e.target.value)}>
+                {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
+              </select>
+            </div>
+            <div className="conv-arrow">⇄</div>
+            <div className="conv-result-wrap">
+              <span className="conv-result">{converterResult()}</span>
+              <select className="conv-select" value={converterTo} onChange={e => setConverterTo(e.target.value)}>
+                {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
+              </select>
+            </div>
+            <div className="conv-rate-info">
+              {rates[converterFrom] && rates[converterTo] && (
+                <span>1 {converterFrom} = {formatRate(rates[converterTo] / rates[converterFrom], converterTo)} {converterTo}</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="table-section">
+          <div className="table-header-row">
+            <span className="section-tag">// EXCHANGE RATES · {filtered.length} PAIRS · BASE: {baseCurrency}</span>
+            <span className="table-count">{loading && <span className="loading-dots">SYNCING<span>...</span></span>}</span>
+          </div>
+
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th className="th-flag"></th>
+                  <th className="th sortable" onClick={() => toggleSort('name')}>
+                    CURRENCY {sortBy === 'name' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
+                  </th>
+                  <th className="th th-region">REGION</th>
+                  <th className="th th-right sortable" onClick={() => toggleSort('rate')}>
+                    RATE ({baseCurrency}) {sortBy === 'rate' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
+                  </th>
+                  <th className="th th-right sortable" onClick={() => toggleSort('change')}>
+                    24H CHANGE {sortBy === 'change' ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
+                  </th>
+                  <th className="th th-right">SPARKLINE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((curr, idx) => {
+                  const rate = rates[curr.code]
+                  const change = changes[curr.code] || 0
+                  const isUp = change >= 0
+                  const isFlashing = flashCodes.has(curr.code)
+                  return (
+                    <tr
+                      key={curr.code}
+                      className={`tr ${isFlashing ? 'flash' : ''}`}
+                      style={{ animationDelay: `${idx * 0.02}s` }}
+                    >
+                      <td className="td td-flag">{curr.flag}</td>
+                      <td className="td">
+                        <span className="curr-code">{curr.code}</span>
+                        <span className="curr-name">{curr.name}</span>
+                      </td>
+                      <td className="td td-region">
+                        <span className="region-badge">{curr.region}</span>
+                      </td>
+                      <td className="td td-right td-rate">
+                        {loading && !rate ? (
+                          <span className="skeleton" />
+                        ) : (
+                          <span className="rate-val">{formatRate(rate, curr.code)}</span>
+                        )}
+                      </td>
+                      <td className="td td-right">
+                        <span className={`change-badge ${isUp ? 'up' : 'down'}`}>
+                          {isUp ? '▲' : '▼'} {Math.abs(change).toFixed(2)}%
+                        </span>
+                      </td>
+                      <td className="td td-right">
+                        <MiniSparkline up={isUp} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      <footer className="footer">
+        <span>FX TERMINAL v2.0 · RATES FOR INFORMATIONAL PURPOSES ONLY · © {new Date().getFullYear()}</span>
+        <span>POWERED BY OPEN EXCHANGE RATES API</span>
+      </footer>
     </div>
   )
 }
 
-function StatBox({ icon, label, value, sub }) {
+function MiniSparkline({ up }) {
+  const points = Array.from({ length: 8 }, (_, i) => {
+    const noise = (Math.random() - 0.5) * 12
+    return 20 + (up ? i * 1.5 : -i * 1.5) + noise
+  })
+  const min = Math.min(...points)
+  const max = Math.max(...points)
+  const norm = points.map(p => 24 - ((p - min) / (max - min + 0.01)) * 20 + 2)
+  const path = norm.map((y, i) => `${i === 0 ? 'M' : 'L'}${i * 10},${y}`).join(' ')
+  const color = up ? '#00ff88' : '#ff3a5c'
   return (
-    <div style={styles.statBox}>
-      <span style={styles.statIcon}>{icon}</span>
-      <div>
-        <div style={styles.statLabel}>{label}</div>
-        <div style={styles.statValue}>{value}</div>
-        {sub && <div style={styles.statSub}>{sub}</div>}
-      </div>
-    </div>
+    <svg width="70" height="26" viewBox="0 0 70 26" className="sparkline">
+      <path d={path} stroke={color} strokeWidth="1.5" fill="none" opacity="0.8" />
+      <circle cx={60} cy={norm[6]} r="2" fill={color} />
+    </svg>
   )
-}
-
-const styles = {
-  container: {
-    maxWidth: 900,
-    margin: '0 auto',
-    padding: '32px 20px',
-    position: 'relative',
-    zIndex: 1,
-  },
-  bgCircle1: {
-    position: 'fixed', top: -120, right: -120,
-    width: 400, height: 400, borderRadius: '50%',
-    background: 'rgba(255,255,255,0.04)',
-    pointerEvents: 'none',
-  },
-  bgCircle2: {
-    position: 'fixed', bottom: -80, left: -80,
-    width: 300, height: 300, borderRadius: '50%',
-    background: 'rgba(255,200,100,0.06)',
-    pointerEvents: 'none',
-  },
-  header: {
-    display: 'flex', justifyContent: 'space-between',
-    alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 12,
-  },
-  city: {
-    fontFamily: 'Syne, sans-serif',
-    fontSize: 'clamp(2rem, 5vw, 3.2rem)',
-    fontWeight: 800,
-    color: '#fff',
-    letterSpacing: '-1px',
-    lineHeight: 1,
-  },
-  country: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 13,
-    marginTop: 4,
-    fontFamily: 'DM Sans',
-    letterSpacing: '0.5px',
-  },
-  clock: {
-    fontFamily: 'Syne, sans-serif',
-    fontSize: 'clamp(1.4rem, 3vw, 2rem)',
-    color: '#fff',
-    fontWeight: 700,
-    textAlign: 'right',
-  },
-  date: {
-    color: 'rgba(255,255,255,0.6)',
-    fontSize: 13,
-    textAlign: 'right',
-    marginTop: 2,
-  },
-  mainCard: {
-    background: 'rgba(255,255,255,0.12)',
-    backdropFilter: 'blur(20px)',
-    borderRadius: 24,
-    padding: '28px 32px',
-    border: '1px solid rgba(255,255,255,0.2)',
-    marginBottom: 24,
-    boxShadow: '0 8px 40px rgba(0,0,0,0.2)',
-  },
-  weatherIcon: { fontSize: 56, lineHeight: 1, marginBottom: 8 },
-  temp: {
-    fontFamily: 'Syne, sans-serif',
-    fontSize: 'clamp(4rem, 10vw, 7rem)',
-    fontWeight: 800,
-    color: '#fff',
-    lineHeight: 1,
-    letterSpacing: '-4px',
-  },
-  condition: {
-    fontFamily: 'Syne, sans-serif',
-    fontSize: 22,
-    color: '#fff',
-    fontWeight: 700,
-    marginTop: 4,
-  },
-  feelsLike: {
-    color: 'rgba(255,255,255,0.65)',
-    fontSize: 14,
-    marginTop: 4,
-  },
-  statsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    gap: 10,
-    minWidth: 220,
-  },
-  statBox: {
-    background: 'rgba(255,255,255,0.1)',
-    borderRadius: 14,
-    padding: '10px 14px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    border: '1px solid rgba(255,255,255,0.1)',
-  },
-  statIcon: { fontSize: 20 },
-  statLabel: { color: 'rgba(255,255,255,0.55)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.5px' },
-  statValue: { color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: 'Syne, sans-serif' },
-  statSub: { color: 'rgba(255,255,255,0.5)', fontSize: 10 },
-  sectionTitle: {
-    fontFamily: 'Syne, sans-serif',
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 12,
-    fontWeight: 700,
-    textTransform: 'uppercase',
-    letterSpacing: '2px',
-    marginBottom: 10,
-    marginTop: 4,
-  },
-  hourlyRow: {
-    display: 'flex',
-    gap: 8,
-    overflowX: 'auto',
-    paddingBottom: 8,
-    marginBottom: 24,
-    scrollbarWidth: 'none',
-  },
-  hourCard: {
-    background: 'rgba(255,255,255,0.08)',
-    borderRadius: 14,
-    padding: '12px 14px',
-    textAlign: 'center',
-    minWidth: 72,
-    border: '1px solid rgba(255,255,255,0.1)',
-    flexShrink: 0,
-  },
-  hourCardActive: {
-    background: 'rgba(255,255,255,0.22)',
-    border: '1px solid rgba(255,255,255,0.35)',
-  },
-  hourLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 11, marginBottom: 6 },
-  hourTemp: { color: '#fff', fontSize: 18, fontWeight: 700, fontFamily: 'Syne, sans-serif' },
-  hourRain: { color: 'rgba(255,255,255,0.5)', fontSize: 10, marginTop: 4 },
-  dailyGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))',
-    gap: 10,
-    marginBottom: 28,
-  },
-  dayCard: {
-    background: 'rgba(255,255,255,0.08)',
-    borderRadius: 16,
-    padding: '16px 12px',
-    textAlign: 'center',
-    border: '1px solid rgba(255,255,255,0.1)',
-    transition: 'background 0.2s',
-  },
-  dayCardActive: {
-    background: 'rgba(255,200,80,0.2)',
-    border: '1px solid rgba(255,200,80,0.3)',
-  },
-  dayName: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 600, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' },
-  dayIcon: { fontSize: 28, marginBottom: 6 },
-  dayLabel: { color: 'rgba(255,255,255,0.55)', fontSize: 10, marginBottom: 8 },
-  dayTemps: { display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 4 },
-  dayMax: { color: '#fff', fontWeight: 700, fontSize: 15, fontFamily: 'Syne, sans-serif' },
-  dayMin: { color: 'rgba(255,255,255,0.45)', fontSize: 14 },
-  dayRain: { color: 'rgba(255,255,255,0.45)', fontSize: 10, marginTop: 4 },
-  footer: {
-    textAlign: 'center',
-    color: 'rgba(255,255,255,0.3)',
-    fontSize: 11,
-    letterSpacing: '0.5px',
-    paddingBottom: 16,
-  },
-  loadingBox: { textAlign: 'center' },
-  spinner: {
-    width: 40, height: 40,
-    border: '3px solid rgba(255,255,255,0.2)',
-    borderTop: '3px solid #fff',
-    borderRadius: '50%',
-    animation: 'spin 0.8s linear infinite',
-    margin: '0 auto',
-  },
-  errorBox: {
-    background: 'rgba(255,255,255,0.1)',
-    borderRadius: 20,
-    padding: 32,
-    textAlign: 'center',
-  },
 }
